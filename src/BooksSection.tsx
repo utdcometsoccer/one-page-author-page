@@ -6,13 +6,14 @@ import { telemetryService } from './utilities/TelemetryService'
 interface BooksSectionProps {
   header: string
   books: Book[]
+  learnMore?: string
 }
 
 // Book cover image dimensions - matches design system
 const BOOK_COVER_WIDTH = 133
 const BOOK_COVER_HEIGHT = 200
 
-const BooksSection: React.FC<BooksSectionProps> = ({ header, books }) => {
+const BooksSection: React.FC<BooksSectionProps> = ({ header, books, learnMore }) => {
   const handleBookClick = (book: Book) => {
     if (book.url) {
       telemetryService.trackBookLinkClick(book.title, book.url)
@@ -49,7 +50,7 @@ const BooksSection: React.FC<BooksSectionProps> = ({ header, books }) => {
                     className="book-cta-btn"
                     onClick={() => handleBookClick(book)}
                   >
-                    Learn More <span aria-hidden="true">↗</span>
+                    {learnMore || 'Learn More'} <span aria-hidden="true">↗</span>
                   </a>
                 )}
               </div>

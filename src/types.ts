@@ -60,6 +60,7 @@ export type LocaleHeaders = {
   emailPrompt?: string
   contactMe?: string
   emailLinkText?: string
+  learnMore?: string
   noEmail?: string
   switchToLight?: string
   switchToDark?: string
