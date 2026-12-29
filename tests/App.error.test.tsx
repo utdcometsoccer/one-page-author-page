@@ -5,6 +5,10 @@ import * as sitemapService from '../src/utilities/sitemapService';
 import * as getLocaleFileModule from '../src/utilities/getLocaleFile';
 import * as getDefaultLocaleFileModule from '../src/utilities/getDefaultLocaleFile';
 
+vi.mock('../src/utilities/getLocale', () => ({
+  getLocale: () => 'fr-fr',
+}));
+
 // Mock Application Insights dependencies
 vi.mock('@microsoft/applicationinsights-web', () => ({
   ApplicationInsights: vi.fn().mockImplementation(() => ({
@@ -70,7 +74,12 @@ describe('App error page', () => {
   });
 
   it('shows default English error page when all data fetches fail and locale has not loaded', async () => {
-    vi.spyOn(window, 'fetch').mockResolvedValue({ ok: false, status: 404, json: () => Promise.resolve({}) } as Response);
+    const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 404,
+      headers: new Headers(),
+      json: () => Promise.resolve({}),
+    } as Response);
 
     render(<App />);
 
@@ -78,6 +87,14 @@ describe('App error page', () => {
       expect(screen.getByText('Error')).toBeInTheDocument();
       expect(screen.getByText('Unable to load author data. Please try again later.')).toBeInTheDocument();
     });
+
+    const requests = fetchSpy.mock.calls.map(([url, init]) => ({
+      url: String(url),
+      language: new Headers(init?.headers).get('Accept-Language'),
+    }));
+    expect(
+      requests.some(({ url, language }) => !url.startsWith('/test') && language === 'en-us')
+    ).toBe(true);
   });
 
   it('shows localized error page when locale headers load before the error page is shown', async () => {
@@ -88,6 +105,7 @@ describe('App error page', () => {
         return Promise.resolve({
           ok: true,
           status: 200,
+          headers: new Headers(),
           json: () => Promise.resolve(frenchHeaders),
         } as Response);
       }
@@ -95,6 +113,7 @@ describe('App error page', () => {
       return Promise.resolve({
         ok: false,
         status: 404,
+        headers: new Headers(),
         json: () => Promise.resolve({}),
       } as Response);
     });
