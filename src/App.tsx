@@ -11,6 +11,7 @@ import { getRemoteAuthorDataBaseConfig, getLocalAuthorDataBaseConfig } from './u
 import { getDefaultLocaleFile } from './utilities/getDefaultLocaleFile';
 import { getLocaleFile } from './utilities/getLocaleFile';
 import { localeBaseConfig } from './utilities/localeBaseConfig';
+import { fetchLocalizedResource } from './utilities/fetchLocalizedResource';
 import { getLocalHostProvider, getWindowHostProvider } from './utilities/hostProvider';
 import ErrorContainer from './ErrorContainer';
 import LoadingContainer from './LoadingContainer';
@@ -76,6 +77,8 @@ const DEFAULT_ERROR_TITLE = 'Error';
 const DEFAULT_ERROR_MESSAGE = 'Unable to load author data. Please try again later.';
 
 function App() {
+  const locale = useMemo(() => getLocale(), []);
+  const [contentLocale, setContentLocale] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [data, setData] = useState<AuthorData | null>(null);
   const [error, setError] = useState(false);
@@ -196,31 +199,40 @@ function App() {
 
   // Fetch locale headers
   useEffect(() => {
-    const localeFile = getLocaleFile(localeBaseConfig);
-    fetch(localeFile)
+    const localeFile = getLocaleFile(localeBaseConfig, locale);
+    fetchLocalizedResource(localeFile, locale)
       .then(res => {
         if (!res.ok) throw new Error('Locale not found');
         return res.json();
       })
-      .then(data => setHeaders(prev => ({ ...prev, ...data })))
+      .then(data => {
+        setHeaders(prev => ({ ...prev, ...data }));
+        setContentLocale(locale);
+      })
       .catch(() => {
-        fetch(getDefaultLocaleFile(localeBaseConfig))
+        fetchLocalizedResource(getDefaultLocaleFile(localeBaseConfig), 'en-us')
           .then(res => res.json())
-          .then(data => setHeaders(prev => ({ ...prev, ...data })))
-          .catch(() => {/* fall back to initial default headers */});
+          .then(data => {
+            setHeaders(prev => ({ ...prev, ...data }));
+            setContentLocale('en-us');
+          })
+          .catch(() => {
+            setContentLocale('en-us');
+          });
       });
-  }, []);
+  }, [locale]);
 
   // Fetch locale-specific author data
   useEffect(() => {
-    const locale = getLocale();
+    if (!contentLocale) return;
+
     const authorDataBaseConfig = getRemoteAuthorDataBaseConfig();
     const remoteAuthorDataBase = authorDataBaseConfig.getAuthorDataBase();
     const authorDataFile = getAuthorDataFile(
       getWindowHostProvider(),
       authorDataBaseConfig,
       import.meta.env.VITE_AUTHOR_DATA_FILE_EXTENSION,
-      locale
+      contentLocale
     );
     const sessionIdPromise = remoteAuthorDataBase
       ? getHomepageExperimentSessionId(remoteAuthorDataBase)
@@ -230,8 +242,9 @@ function App() {
         console.error('Unable to initialize the homepage experiment session.', error);
         return undefined;
       })
-      .then(sessionId => fetch(
+      .then(sessionId => fetchLocalizedResource(
         authorDataFile,
+        contentLocale,
         sessionId ? { headers: { 'X-Session-Id': sessionId } } : undefined
       ))
       .then(res => {
@@ -245,9 +258,9 @@ function App() {
           getLocalHostProvider(),
           getLocalAuthorDataBaseConfig(),
           import.meta.env.VITE_LOCAL_AUTHOR_DATA_FILE_EXTENSION,
-          locale
+          contentLocale
         );
-        fetch(localPath)
+        fetchLocalizedResource(localPath, contentLocale)
           .then(res => {
             if (!res.ok) throw new Error('Local author data not found');
             return res.json();
@@ -258,7 +271,7 @@ function App() {
             handleAuthorData();
           });
       });
-  }, []);
+  }, [contentLocale]);
 
   // Initialize sitemap (dynamic or static based on configuration)
   useEffect(() => {

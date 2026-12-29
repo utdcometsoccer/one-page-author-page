@@ -4,9 +4,8 @@ export interface LocaleBase {
   getLocaleBase: () => string;
 }
 
-export function getLocaleFile(config: LocaleBase): string {
+export function getLocaleFile(config: LocaleBase, locale = getLocale()): string {
   const fileExtension = import.meta.env.VITE_AUTHOR_DATA_FILE_EXTENSION;
-  const locale = getLocale();
   // Extract language and region, force lower case
   let language = '';
   let region = '';
