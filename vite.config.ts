@@ -37,13 +37,6 @@ export default defineConfig({
   test: {
     globals: true,
     setupFiles: './setupTests.ts',
-    environment: 'jsdom',
-    browser: {
-      enabled: true,
-      provider: 'playwright',
-      instances: [
-        { browser: 'chromium' },
-      ],
-    }
+    environment: 'jsdom'
   }
 })
