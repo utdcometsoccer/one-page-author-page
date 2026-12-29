@@ -365,7 +365,7 @@ function App() {
                 <ArticlesSection header={headers.articles || 'Articles'} articles={data.articles} />
               )}
               {data.books && data.books.length > 0 && (
-                <BooksSection header={headers.myBooks} books={data.books} />
+                <BooksSection header={headers.myBooks} books={data.books} learnMore={headers.learnMore} />
               )}
               {data.email && (
                 <ContactSection
