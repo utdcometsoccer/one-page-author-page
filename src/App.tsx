@@ -21,6 +21,7 @@ import { injectStructuredData } from './utilities/structuredData';
 import { injectAdditionalStructuredData } from './utilities/additionalSchemas';
 import { getSitemap, injectSitemapLink } from './utilities/sitemapService';
 import { shouldShowFeaturedBookHero } from './utilities/homepageExperiment';
+import { getHomepageExperimentSessionId } from './utilities/homepageExperimentSession';
 
 // Lazy load below-fold sections for code splitting
 const AboutMeSection = lazy(() => import('./AboutMeSection'));
@@ -213,13 +214,26 @@ function App() {
   // Fetch locale-specific author data
   useEffect(() => {
     const locale = getLocale();
+    const authorDataBaseConfig = getRemoteAuthorDataBaseConfig();
+    const remoteAuthorDataBase = authorDataBaseConfig.getAuthorDataBase();
     const authorDataFile = getAuthorDataFile(
       getWindowHostProvider(),
-      getRemoteAuthorDataBaseConfig(),
+      authorDataBaseConfig,
       import.meta.env.VITE_AUTHOR_DATA_FILE_EXTENSION,
       locale
     );
-    fetch(authorDataFile)
+    const sessionIdPromise = remoteAuthorDataBase
+      ? getHomepageExperimentSessionId(remoteAuthorDataBase)
+      : Promise.resolve(undefined);
+    sessionIdPromise
+      .catch(error => {
+        console.error('Unable to initialize the homepage experiment session.', error);
+        return undefined;
+      })
+      .then(sessionId => fetch(
+        authorDataFile,
+        sessionId ? { headers: { 'X-Session-Id': sessionId } } : undefined
+      ))
       .then(res => {
         if (!res.ok) throw new Error('Author data not found');
         return res.json();
